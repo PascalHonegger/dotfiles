@@ -17,8 +17,12 @@ ln -sf ~/dotfiles/aliases ~/.aliases
 ln -sf ~/dotfiles/bash_profile ~/.bash_profile
 ln -sf ~/dotfiles/bashrc ~/.bashrc
 
-# echo "Creating symlink to vimrc in home/config/nvim directory."
+# echo "Creating symlink to vimrc in home/.config/nvim directory."
 mkdir -p ~/.config/nvim/
 ln -sf ~/dotfiles/init.vim ~/.config/nvim/init.vim
 ln -sf ~/dotfiles/coc-settings.json ~/.config/nvim/coc-settings.json
+
+# echo "Creating symlink to ghostty in home/.config/ghostty directory."
+mkdir -p ~/.config/ghostty/
+ln -sf ~/dotfiles/config.ghostty ~/.config/ghostty/config.ghostty
 

@@ -16,10 +16,13 @@ fi
 alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
+
 alias v='nvim'
 alias vi='nvim'
 alias vim='nvim'
 alias view='nvim -R'
+
+alias pn='pnpm'
 
 alias cp="cp -i"     # Confirm before overwriting something
 alias df='df -h'     # Human-readable sizes
