@@ -1,28 +1,66 @@
 #!/bin/sh
-############################
-# This script creates symlinks from the home directory to any desired dotfiles in ~/dotfiles
-############################
+set -eu
+
+DOTFILES_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BACKUP_TIMESTAMP=$(date +%Y%m%d%H%M%S)
+
+backup_path() {
+	backup_source=$1
+	backup_target="$backup_source.backup.$BACKUP_TIMESTAMP"
+	backup_suffix=0
+	while [ -e "$backup_target" ] || [ -L "$backup_target" ]; do
+		backup_suffix=$((backup_suffix + 1))
+		backup_target="$backup_source.backup.$BACKUP_TIMESTAMP.$backup_suffix"
+	done
+	mv "$backup_source" "$backup_target"
+	printf 'Moved existing path to %s\n' "$backup_target"
+}
+
+link_dotfile() {
+	link_source=$1
+	link_target=$2
+	if [ -L "$link_target" ] && [ "$(readlink "$link_target")" = "$link_source" ]; then
+		return
+	fi
+	if [ -e "$link_target" ] || [ -L "$link_target" ]; then
+		backup_path "$link_target"
+	fi
+	ln -s "$link_source" "$link_target"
+}
+
+ensure_repo() {
+	repo_url=$1
+	repo_path=$2
+	if [ -e "$repo_path/.git" ]; then
+		return
+	fi
+	if [ -e "$repo_path" ] || [ -L "$repo_path" ]; then
+		backup_path "$repo_path"
+	fi
+	git clone --depth=1 "$repo_url" "$repo_path"
+}
 
 # https://ohmyz.sh/#install
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+if [ ! -d "$HOME/.oh-my-zsh" ]; then
+	ZSH= sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+fi
 
-git -C ~/.oh-my-zsh/custom/themes/spaceship-prompt pull || git clone https://github.com/spaceship-prompt/spaceship-prompt.git ~/.oh-my-zsh/custom/themes/spaceship-prompt --depth=1
-ln -sf ~/.oh-my-zsh/custom/themes/spaceship-prompt/spaceship.zsh-theme ~/.oh-my-zsh/custom/themes/spaceship.zsh-theme
+mkdir -p "$HOME/.oh-my-zsh/custom/themes" "$HOME/.oh-my-zsh/custom/plugins"
+ensure_repo https://github.com/spaceship-prompt/spaceship-prompt.git "$HOME/.oh-my-zsh/custom/themes/spaceship-prompt"
+link_dotfile "$HOME/.oh-my-zsh/custom/themes/spaceship-prompt/spaceship.zsh-theme" "$HOME/.oh-my-zsh/custom/themes/spaceship.zsh-theme"
 
-git -C ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions pull || git clone https://github.com/zsh-users/zsh-autosuggestions.git ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions --depth=1
+ensure_repo https://github.com/zsh-users/zsh-autosuggestions.git "$HOME/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
 
 echo "Creating symlink to zshrc, bash_profile, bash_alias and bashrc in home directory."
-ln -sf ~/dotfiles/zshrc ~/.zshrc
-ln -sf ~/dotfiles/aliases ~/.aliases
-ln -sf ~/dotfiles/bash_profile ~/.bash_profile
-ln -sf ~/dotfiles/bashrc ~/.bashrc
+link_dotfile "$DOTFILES_DIR/zshrc" "$HOME/.zshrc"
+link_dotfile "$DOTFILES_DIR/aliases" "$HOME/.aliases"
+link_dotfile "$DOTFILES_DIR/bash_profile" "$HOME/.bash_profile"
+link_dotfile "$DOTFILES_DIR/bashrc" "$HOME/.bashrc"
 
-# echo "Creating symlink to vimrc in home/.config/nvim directory."
-mkdir -p ~/.config/nvim/
-ln -sf ~/dotfiles/init.vim ~/.config/nvim/init.vim
-ln -sf ~/dotfiles/coc-settings.json ~/.config/nvim/coc-settings.json
+NVIM_CONFIG="$HOME/.config/nvim"
+mkdir -p "$HOME/.config"
+link_dotfile "$DOTFILES_DIR/nvim" "$NVIM_CONFIG"
 
-# echo "Creating symlink to ghostty in home/.config/ghostty directory."
-mkdir -p ~/.config/ghostty/
-ln -sf ~/dotfiles/config.ghostty ~/.config/ghostty/config.ghostty
+mkdir -p "$HOME/.config/ghostty"
+link_dotfile "$DOTFILES_DIR/config.ghostty" "$HOME/.config/ghostty/config"
 
