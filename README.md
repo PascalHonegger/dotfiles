@@ -6,6 +6,7 @@ Portable shell, Ghostty, and Neovim configuration for Manjaro Linux and macOS.
 
 - Neovim 0.11 or newer
 - Git
+- LazyGit
 - Node.js
 - pnpm
 - ripgrep and fd, used by LazyVim's search and picker features
